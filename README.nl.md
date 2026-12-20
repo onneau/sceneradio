@@ -6,7 +6,7 @@ SceneRadio is een Android-app om internetradio te luisteren, met een Amiga-visua
 
 Gebouwd met **Kotlin** en **Jetpack Compose (Material 3)**, **Room**, **DataStore**, **Coil**, **OkHttp** en **AndroidX Media3**. Geen Firebase, geen reclame, geen trackers.
 
-**Huidige versie: 1.4** (zie [Versies en bouwnummer](#-versies-en-bouwnummer)).
+**Huidige versie: 1.5** (zie [Versies en bouwnummer](#-versies-en-bouwnummer)).
 
 ---
 

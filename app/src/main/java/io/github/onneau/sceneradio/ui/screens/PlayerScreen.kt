@@ -222,6 +222,8 @@ fun PlayerScreen(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 // De hoes is hooguit 320 dp, en niet hoger dan ruim een derde van het scherm (voor kleine toestellen).
                 val artSize = minOf(maxWidth - 48.dp, 320.dp, maxHeight * 0.42f)
+                // De tuner mag hooguit dit deel van de hoogte innemen (hier lezen: binnen de kolommen hieronder is maxHeight niet meer bereikbaar).
+                val tunerHeight = maxHeight * 0.26f
                 // Links of rechts wordt de hoes kleiner (70 % van de breedte) en schuift naar die kant, met de tekst mee.
                 val position = visualizerSettings.coverPosition
                 val sideCover = position == CoverPosition.LEFT || position == CoverPosition.RIGHT
@@ -284,7 +286,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
                     ) {
-                        TunerPanelHost(viewModel, maxPanelHeight = maxHeight * 0.26f, modifier = Modifier.padding(bottom = 12.dp))
+                        TunerPanelHost(viewModel, maxPanelHeight = tunerHeight, modifier = Modifier.padding(bottom = 12.dp))
                         TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.SpaceEvenly)
                     }
                 }

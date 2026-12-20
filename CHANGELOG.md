@@ -4,7 +4,7 @@ Per versie een kopje `## <versie>` met een blok `### Nederlands` en een blok `##
 
 For each version a heading `## <version>` with a `### Nederlands` block and a `### English` block. The workflow puts those lines in the GitHub Release and the app shows the block of the chosen language in the update message.
 
-## 1.4
+## 1.5
 
 ### Nederlands
 - Nieuw: tuner in de speler. Onder de speler staat een afstemschaal in jaren-70 hifi-stijl met een metalen draaiknop, een signaalmeter en een keuze tussen FM en DAB+. Elke zender krijgt op elke band een vaste frequentie, afgeleid van de naam (dezelfde als in de webapp). Draai aan de knop, sleep of tik op de schaal om af te stemmen: de zender begint te spelen zodra de wijzer even stilstaat. De pijltjes springen naar de vorige en de volgende zender op de schaal. De frequenties zijn alleen voor de sier: de zenders spelen gewoon via internet.
