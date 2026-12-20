@@ -12,6 +12,6 @@ package io.github.onneau.sceneradio
  * de workflow zoekt ze op.
  */
 object AppVersion {
-    const val NUMBER = "1.3"
+    const val NUMBER = "1.4"
     const val BUILD = "lokaal"
 }

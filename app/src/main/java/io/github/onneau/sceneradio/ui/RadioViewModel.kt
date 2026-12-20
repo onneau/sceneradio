@@ -188,10 +188,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Alles terug naar standaard, behalve de slogans (dat zijn teksten van jou, geen instellingen; de knop
-    // "Standaardslogans herstellen" op het scherm Slogans zet die terug) en "Hoes in de speler" (dat hoort niet bij de visualizer).
+    // "Standaardslogans herstellen" op het scherm Slogans zet die terug) en "Hoes in de speler" en de tuner (dat hoort niet bij de visualizer).
     // De positie van de hoes en de foto van de artiest gaan wel terug naar standaard.
     fun resetVisualizerSettings() = updateVisualizerSettings {
-        VisualizerSettings(slogans = it.slogans, coverInPlayer = it.coverInPlayer)
+        VisualizerSettings(slogans = it.slogans, coverInPlayer = it.coverInPlayer, showTuner = it.showTuner, tunerBand = it.tunerBand)
     }
 
     private data class CoverRequest(val artist: String, val title: String, val withPhoto: Boolean)

@@ -137,7 +137,8 @@ class BackupManager(context: Context) {
         private val BOOL_KEYS = listOf(
             RadioPreferences.KEY_UPDATE_AUTO, RadioPreferences.KEY_LARGE_CONTROLS,
             RadioPreferences.KEY_VIS_SLOGAN_FIXED, RadioPreferences.KEY_VIS_SPARKLE, RadioPreferences.KEY_VIS_COVER,
-            RadioPreferences.KEY_VIS_COVER_PLAYER, RadioPreferences.KEY_VIS_ARTIST_PHOTO, RadioPreferences.KEY_VIS_DIM_ENABLED
+            RadioPreferences.KEY_VIS_COVER_PLAYER, RadioPreferences.KEY_VIS_ARTIST_PHOTO, RadioPreferences.KEY_VIS_DIM_ENABLED,
+            RadioPreferences.KEY_VIS_TUNER
         )
         private val FLOAT_KEYS = listOf(
             RadioPreferences.KEY_VIS_WAVE_SPEED, RadioPreferences.KEY_VIS_COPPER_SPEED, RadioPreferences.KEY_VIS_HAZE_SPEED,
@@ -153,7 +154,8 @@ class BackupManager(context: Context) {
         )
         private val STRING_KEYS = listOf(
             RadioPreferences.KEY_THEME_MODE, RadioPreferences.KEY_STATION_SORT, RadioPreferences.KEY_VIS_SLOGANS,
-            RadioPreferences.KEY_VIS_COPPER_MODE, RadioPreferences.KEY_VIS_COVER_SIZE, RadioPreferences.KEY_VIS_COVER_POSITION
+            RadioPreferences.KEY_VIS_COPPER_MODE, RadioPreferences.KEY_VIS_COVER_SIZE, RadioPreferences.KEY_VIS_COVER_POSITION,
+            RadioPreferences.KEY_VIS_TUNER_BAND
         )
 
         private fun norm(url: String): String =

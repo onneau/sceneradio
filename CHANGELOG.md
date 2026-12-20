@@ -4,6 +4,20 @@ Per versie een kopje `## <versie>` met een blok `### Nederlands` en een blok `##
 
 For each version a heading `## <version>` with a `### Nederlands` block and a `### English` block. The workflow puts those lines in the GitHub Release and the app shows the block of the chosen language in the update message.
 
+## 1.4
+
+### Nederlands
+- Nieuw: tuner in de speler. Onder de speler staat een afstemschaal in jaren-70 hifi-stijl met een metalen draaiknop, een signaalmeter en een keuze tussen FM en DAB+. Elke zender krijgt op elke band een vaste frequentie, afgeleid van de naam (dezelfde als in de webapp). Draai aan de knop, sleep of tik op de schaal om af te stemmen: de zender begint te spelen zodra de wijzer even stilstaat. De pijltjes springen naar de vorige en de volgende zender op de schaal. De frequenties zijn alleen voor de sier: de zenders spelen gewoon via internet.
+- Nieuw: Instellingen > Weergave > Speler > "Tuner in de speler" zet de tuner uit. De gekozen band (FM of DAB+) wordt onthouden en gaat mee in de back-up.
+- Nieuw: liggend in het volledige scherm (menu's weg) staat de tuner onder de koperbalken als het scherm hoog genoeg is (een tablet); op een telefoon komt de tuner in beeld zodra je het scherm aanraakt.
+- Verbeterd: in de staande speler krijgt het midden de ruimte die overblijft en scrolt het als het scherm klein is, zodat de bediening altijd in beeld blijft.
+
+### English
+- New: tuner in the player. Below the player is a tuning dial in a 1970s hi-fi style with a metal knob, a signal meter and a choice between FM and DAB+. Every station gets a fixed frequency on each band, derived from its name (the same as in the web app). Turn the knob, drag or tap the dial to tune: the station starts playing as soon as the pointer rests for a moment. The arrows jump to the previous and the next station on the dial. The frequencies are for show only: the stations still play over the internet.
+- New: Settings > Display > Player > "Tuner in the player" turns the tuner off. The chosen band (FM or DAB+) is remembered and included in the backup.
+- New: in landscape full screen (menus hidden) the tuner sits below the copper bars when the screen is tall enough (a tablet); on a phone the tuner appears as soon as you touch the screen.
+- Improved: in the portrait player the middle part gets the space that is left and scrolls on a small screen, so the controls always stay in view.
+
 ## 1.3
 
 ### Nederlands

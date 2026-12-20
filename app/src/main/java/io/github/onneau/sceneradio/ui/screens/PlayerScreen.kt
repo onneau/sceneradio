@@ -39,6 +39,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.onneau.sceneradio.data.model.CoverPosition
 import io.github.onneau.sceneradio.playback.PlaybackStateData
+import io.github.onneau.sceneradio.tuner.TunerPanelHost
 import io.github.onneau.sceneradio.ui.RadioViewModel
 import io.github.onneau.sceneradio.ui.components.StationLogo
 import io.github.onneau.sceneradio.ui.visualizer.AmigaVisualizer
@@ -97,18 +98,35 @@ fun PlayerScreen(
         label = "visualizer"
     ) { visualizerVisible ->
         if (visualizerVisible) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AmigaVisualizer(
-                    artist = playbackState.currentArtist,
-                    title = playbackState.currentTrackTitle,
-                    stationName = playbackState.stationName,
-                    isPlaying = isPlaying,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.displayCutout),
-                    settings = visualizerSettings,
-                    cover = cover
-                )
+            // De tuner staat onder de koperbalken en de visualizer wordt dan lager. De visualizer rekent met een beeld van hooguit 2,5 keer
+            // zo breed als hoog; wordt hij breder, dan zou het beeld uitgerekt worden. Past de tuner niet zonder dat, dan blijft hij weg
+            // (op een telefoon; hij is er weer zodra je het scherm aanraakt en de menu's terugkomen).
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val tunerRoom = maxHeight - maxWidth / 2.5f - 8.dp
+                val tunerMax = minOf(tunerRoom, maxHeight * 0.4f)
+                val tunerFits = visualizerSettings.showTuner && tunerMax >= 120.dp
+                Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    AmigaVisualizer(
+                        artist = playbackState.currentArtist,
+                        title = playbackState.currentTrackTitle,
+                        stationName = playbackState.stationName,
+                        isPlaying = isPlaying,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.displayCutout),
+                        settings = visualizerSettings,
+                        cover = cover
+                    )
+                    if (tunerFits) {
+                        TunerPanelHost(
+                            viewModel = viewModel,
+                            maxPanelHeight = tunerMax,
+                            interactive = false,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                }
                 // Zwarte laag voor het dimmen; de waarde wordt pas bij het tekenen gelezen, dus de animatie
                 // laat niets opnieuw samenstellen.
                 Box(
@@ -197,6 +215,7 @@ fun PlayerScreen(
                     ErrorBox(playbackState, onRetry = { viewModel.retryPlayback() })
                     Spacer(modifier = Modifier.height(16.dp))
                     TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp))
+                    TunerPanelHost(viewModel, maxPanelHeight = 170.dp, modifier = Modifier.padding(top = 12.dp))
                 }
             }
         } else {
@@ -221,40 +240,42 @@ fun PlayerScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     StatusBadge(playbackState, modifier = Modifier.padding(top = 8.dp))
 
-                    Column(
-                        horizontalAlignment = if (playerCover != null) coverAlignment else Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (playerCover != null) {
-                            PlayerCover(
-                                cover = playerCover,
-                                playbackState = playbackState,
-                                onClick = { fullScreenCover = true },
-                                modifier = Modifier.size(coverSize)
-                            )
-                            Spacer(modifier = Modifier.height(28.dp))
-                            NowPlayingWithCover(
-                                playbackState = playbackState,
-                                textAlign = coverTextAlign,
-                                titleStyle = MaterialTheme.typography.headlineMedium,
-                                maxLines = 1
-                            )
-                        } else {
-                            LogoWithHalo(playbackState, haloSize = 230.dp, logoSize = 190.dp, pulseScale = pulseScale)
-                            Spacer(modifier = Modifier.height(28.dp))
-                            NowPlaying(
-                                playbackState = playbackState,
-                                textAlign = TextAlign.Center,
-                                nameStyle = MaterialTheme.typography.headlineMedium,
-                                maxLines = 1
-                            )
+                    // Het midden krijgt de ruimte die overblijft (de tuner en de bediening staan eronder) en scrolt als die te klein is.
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(
+                            horizontalAlignment = if (playerCover != null) coverAlignment else Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                        ) {
+                            if (playerCover != null) {
+                                PlayerCover(
+                                    cover = playerCover,
+                                    playbackState = playbackState,
+                                    onClick = { fullScreenCover = true },
+                                    modifier = Modifier.size(coverSize)
+                                )
+                                Spacer(modifier = Modifier.height(28.dp))
+                                NowPlayingWithCover(
+                                    playbackState = playbackState,
+                                    textAlign = coverTextAlign,
+                                    titleStyle = MaterialTheme.typography.headlineMedium,
+                                    maxLines = 1
+                                )
+                            } else {
+                                LogoWithHalo(playbackState, haloSize = 230.dp, logoSize = 190.dp, pulseScale = pulseScale)
+                                Spacer(modifier = Modifier.height(28.dp))
+                                NowPlaying(
+                                    playbackState = playbackState,
+                                    textAlign = TextAlign.Center,
+                                    nameStyle = MaterialTheme.typography.headlineMedium,
+                                    maxLines = 1
+                                )
+                            }
+                            ErrorBox(playbackState, onRetry = { viewModel.retryPlayback() })
                         }
-                        ErrorBox(playbackState, onRetry = { viewModel.retryPlayback() })
                     }
 
                     Column(
@@ -263,6 +284,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
                     ) {
+                        TunerPanelHost(viewModel, maxPanelHeight = maxHeight * 0.26f, modifier = Modifier.padding(bottom = 12.dp))
                         TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.SpaceEvenly)
                     }
                 }
@@ -304,6 +326,7 @@ private fun LandscapeInfoColumn(
             Spacer(modifier = Modifier.height(16.dp))
             TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp))
         }
+        TunerPanelHost(viewModel, maxPanelHeight = 170.dp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 

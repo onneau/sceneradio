@@ -515,6 +515,42 @@ private fun DisplaySettings(
             }
         }
 
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("Tuner in de speler", "Tuner in the player"),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = tr("Toont een afstemschaal (FM of DAB+) met een metalen knop en een signaalmeter. Elke zender krijgt een vaste frequentie: draai aan de knop of tik op de schaal om af te stemmen, de pijltjes springen naar de vorige en de volgende zender.", "Shows a tuning dial (FM or DAB+) with a metal knob and a signal meter. Every station gets a fixed frequency: turn the knob or tap the dial to tune, the arrows jump to the previous and the next station."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Switch(
+                            checked = visualizerSettings.showTuner,
+                            onCheckedChange = { on -> viewModel.updateVisualizerSettings { it.copy(showTuner = on) } }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = tr("De frequenties zijn alleen voor de sier: de zenders spelen gewoon via internet. Op een telefoon staat de tuner in de speler; liggend in het volledige scherm alleen als het scherm hoog genoeg is.", "The frequencies are for show only: the stations still play over the internet. On a phone the tuner is in the player; in landscape full screen only if the screen is tall enough."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         item { GroupTitle("Visualizer") }
         item {
             Surface(

@@ -1,5 +1,7 @@
 package io.github.onneau.sceneradio.data.model
 
+import io.github.onneau.sceneradio.tuner.TunerBand
+
 /**
  * Instellingen van de Amiga-visualizer (Instellingen > Weergave > Visualizer).
  * De standaardwaarden zijn het uiterlijk van versie 1.18 (met in 1.19 de vonkelende sterren erbij).
@@ -78,6 +80,9 @@ data class VisualizerSettings(
     val artistPhoto: Boolean = false,
     // Hoes van het nummer groot in de speler (met het zenderlogo als badge; tik voor volledig scherm); standaard uit
     val coverInPlayer: Boolean = false,
+    // Tuner in de speler (Idee 46): een afstemschaal met FM en DAB+; de gekozen band wordt onthouden
+    val showTuner: Boolean = true,
+    val tunerBand: TunerBand = TunerBand.FM,
     // Equalizer: lager = rustiger, alleen de pieken komen hoog (1.0 = standaard)
     val equalizerSensitivity: Float = 1.0f,
     // Slogan: kleurcyclus (standaard) of één vaste kleur (tint 0..360 graden)
@@ -176,6 +181,8 @@ data class VisualizerSettings(
         coverPosition = coverPosition,
         artistPhoto = artistPhoto,
         coverInPlayer = coverInPlayer,
+        showTuner = showTuner,
+        tunerBand = tunerBand,
         equalizerSensitivity = equalizerSensitivity.coerceIn(EQ_SENSITIVITY_RANGE),
         sloganColorFixed = sloganColorFixed,
         sloganHue = sloganHue.coerceIn(SLOGAN_HUE_RANGE),
