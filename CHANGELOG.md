@@ -4,6 +4,22 @@ Per versie een kopje `## <versie>` met een blok `### Nederlands` en een blok `##
 
 For each version a heading `## <version>` with a `### Nederlands` block and a `### English` block. The workflow puts those lines in the GitHub Release and the app shows the block of the chosen language in the update message.
 
+## 1.6
+
+### Nederlands
+- Nieuw: Instellingen > Weergave > Speler > "Afspeelbediening": kies tussen de standaard knoppen (vorig station, afspelen/pauze, volgend station) en de tuner. De tuner komt dan in de plaats van de knoppen, staand en liggend. De beginstand zijn de standaard knoppen.
+- Nieuw: in het midden van de draaiknop zit een drukknop met een gegraveerd teken: tik erop om te pauzeren of te hervatten. Tijdens het verbinden brandt er een amber ring omheen. De rand van de knop blijft voor afstemmen.
+- Verbeterd: de tuner staat niet meer in de visualizer (volledig scherm liggend): daar is weer alleen het beeld, zoals voor de tuner.
+- Verbeterd: past de tuner niet in de ruimte (een heel klein scherm), dan staan de gewone knoppen er, zodat er altijd een bediening is.
+- Verbeterd: de schakelaar "Tuner in de speler" (1.30) is vervangen door deze keuze. Wie de tuner wil houden, kiest hem één keer onder Afspeelbediening. De gekozen band blijft onthouden.
+
+### English
+- New: Settings > Display > Player > "Playback controls": choose between the standard buttons (previous station, play/pause, next station) and the tuner. The tuner then takes the place of the buttons, in portrait and landscape. The default is the standard buttons.
+- New: the middle of the tuning knob is a push button with an engraved symbol: tap it to pause or resume. An amber ring lights up around it while connecting. The rim of the knob stays for tuning.
+- Improved: the tuner is no longer in the visualizer (landscape full screen): there it is just the picture again, as before the tuner.
+- Improved: if the tuner does not fit in the space (a very small screen), the standard buttons are shown instead, so there is always a way to control playback.
+- Improved: the "Tuner in the player" switch (1.30) is replaced by this choice. Whoever wants to keep the tuner picks it once under Playback controls. The chosen band is still remembered.
+
 ## 1.5
 
 ### Nederlands

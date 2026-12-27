@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.onneau.sceneradio.data.model.CoverPosition
+import io.github.onneau.sceneradio.data.model.PlaybackControls
 import io.github.onneau.sceneradio.playback.PlaybackStateData
 import io.github.onneau.sceneradio.tuner.TunerPanelHost
+import io.github.onneau.sceneradio.tuner.tunerFits
 import io.github.onneau.sceneradio.ui.RadioViewModel
 import io.github.onneau.sceneradio.ui.components.StationLogo
 import io.github.onneau.sceneradio.ui.visualizer.AmigaVisualizer
@@ -98,35 +100,18 @@ fun PlayerScreen(
         label = "visualizer"
     ) { visualizerVisible ->
         if (visualizerVisible) {
-            // De tuner staat onder de koperbalken en de visualizer wordt dan lager. De visualizer rekent met een beeld van hooguit 2,5 keer
-            // zo breed als hoog; wordt hij breder, dan zou het beeld uitgerekt worden. Past de tuner niet zonder dat, dan blijft hij weg
-            // (op een telefoon; hij is er weer zodra je het scherm aanraakt en de menu's terugkomen).
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val tunerRoom = maxHeight - maxWidth / 2.5f - 8.dp
-                val tunerMax = minOf(tunerRoom, maxHeight * 0.4f)
-                val tunerFits = visualizerSettings.showTuner && tunerMax >= 120.dp
-                Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-                    AmigaVisualizer(
-                        artist = playbackState.currentArtist,
-                        title = playbackState.currentTrackTitle,
-                        stationName = playbackState.stationName,
-                        isPlaying = isPlaying,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.displayCutout),
-                        settings = visualizerSettings,
-                        cover = cover
-                    )
-                    if (tunerFits) {
-                        TunerPanelHost(
-                            viewModel = viewModel,
-                            maxPanelHeight = tunerMax,
-                            interactive = false,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    }
-                }
+            Box(modifier = Modifier.fillMaxSize()) {
+                AmigaVisualizer(
+                    artist = playbackState.currentArtist,
+                    title = playbackState.currentTrackTitle,
+                    stationName = playbackState.stationName,
+                    isPlaying = isPlaying,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.displayCutout),
+                    settings = visualizerSettings,
+                    cover = cover
+                )
                 // Zwarte laag voor het dimmen; de waarde wordt pas bij het tekenen gelezen, dus de animatie
                 // laat niets opnieuw samenstellen.
                 Box(
@@ -214,16 +199,15 @@ fun PlayerScreen(
                     )
                     ErrorBox(playbackState, onRetry = { viewModel.retryPlayback() })
                     Spacer(modifier = Modifier.height(16.dp))
-                    TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp))
-                    TunerPanelHost(viewModel, maxPanelHeight = 170.dp, modifier = Modifier.padding(top = 12.dp))
+                    PlayerControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp), tunerMaxHeight = 190.dp, alignment = Alignment.CenterStart)
                 }
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 // De hoes is hooguit 320 dp, en niet hoger dan ruim een derde van het scherm (voor kleine toestellen).
                 val artSize = minOf(maxWidth - 48.dp, 320.dp, maxHeight * 0.42f)
-                // De tuner mag hooguit dit deel van de hoogte innemen (hier lezen: binnen de kolommen hieronder is maxHeight niet meer bereikbaar).
-                val tunerHeight = maxHeight * 0.26f
+                // De tuner (als hij de bediening is) mag hooguit dit deel van de hoogte innemen (hier lezen: binnen de kolommen hieronder is maxHeight niet meer bereikbaar).
+                val tunerHeight = maxHeight * 0.36f
                 // Links of rechts wordt de hoes kleiner (70 % van de breedte) en schuift naar die kant, met de tekst mee.
                 val position = visualizerSettings.coverPosition
                 val sideCover = position == CoverPosition.LEFT || position == CoverPosition.RIGHT
@@ -246,7 +230,7 @@ fun PlayerScreen(
                 ) {
                     StatusBadge(playbackState, modifier = Modifier.padding(top = 8.dp))
 
-                    // Het midden krijgt de ruimte die overblijft (de tuner en de bediening staan eronder) en scrolt als die te klein is.
+                    // Het midden krijgt de ruimte die overblijft (de bediening staat eronder) en scrolt als die te klein is.
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(
                             horizontalAlignment = if (playerCover != null) coverAlignment else Alignment.CenterHorizontally,
@@ -286,8 +270,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
                     ) {
-                        TunerPanelHost(viewModel, maxPanelHeight = tunerHeight, modifier = Modifier.padding(bottom = 12.dp))
-                        TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.SpaceEvenly)
+                        PlayerControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.SpaceEvenly, tunerMaxHeight = tunerHeight, alignment = Alignment.Center)
                     }
                 }
             }
@@ -326,9 +309,8 @@ private fun LandscapeInfoColumn(
         ErrorBox(playbackState, onRetry = { viewModel.retryPlayback() })
         if (withControls) {
             Spacer(modifier = Modifier.height(16.dp))
-            TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp))
+            PlayerControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(28.dp), tunerMaxHeight = 190.dp, alignment = Alignment.CenterStart)
         }
-        TunerPanelHost(viewModel, maxPanelHeight = 170.dp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
@@ -345,7 +327,7 @@ private fun LandscapeControlsColumn(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        TransportControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(12.dp))
+        PlayerControls(viewModel, isPlaying, isBuffering, arrangement = Arrangement.spacedBy(12.dp), tunerMaxHeight = 190.dp, alignment = Alignment.Center)
     }
 }
 
@@ -682,6 +664,31 @@ private fun ErrorBox(playbackState: PlaybackStateData, onRetry: () -> Unit) {
                     Text(tr("Opnieuw", "Retry"))
                 }
             }
+        }
+    }
+}
+
+// De afspeelbediening (Instellingen > Weergave > Speler): de gewone knoppen of, naar keuze, de tuner in hun plaats. Past de tuner niet in de
+// ruimte (een heel klein scherm), dan staan de knoppen er toch, zodat er altijd een bediening is.
+@Composable
+private fun PlayerControls(
+    viewModel: RadioViewModel,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    arrangement: Arrangement.Horizontal,
+    tunerMaxHeight: Dp,
+    alignment: Alignment
+) {
+    val settings by viewModel.visualizerSettings.collectAsState()
+    if (settings.controls != PlaybackControls.TUNER) {
+        TransportControls(viewModel, isPlaying, isBuffering, arrangement)
+        return
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+        if (tunerFits(maxWidth, tunerMaxHeight)) {
+            TunerPanelHost(viewModel, maxPanelHeight = tunerMaxHeight)
+        } else {
+            TransportControls(viewModel, isPlaying, isBuffering, arrangement)
         }
     }
 }

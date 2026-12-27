@@ -76,8 +76,9 @@ import kotlin.math.sin
 import io.github.onneau.sceneradio.i18n.tr
 import io.github.onneau.sceneradio.ui.RadioViewModel
 
-// De tuner (Idee 46): een glazen schaal met wijzer, een metalen draaiknop, een naaldmeter voor de "signaalsterkte" en een FM/DAB+-keuze,
-// in een jaren-70 hifi-stijl. Het ontwerp is 370 x 236 en wordt als geheel geschaald naar de beschikbare ruimte. De rekenregels staan in
+// De tuner (Idee 46 en 47): een glazen schaal met wijzer, een metalen draaiknop met een drukknop in het midden (pauzeren en hervatten),
+// een naaldmeter voor de "signaalsterkte" en een FM/DAB+-keuze, in een jaren-70 hifi-stijl. Hij komt in de speler in de plaats van de
+// knoppen vorig station, afspelen/pauze en volgend station (Instellingen > Weergave > Speler > Afspeelbediening). Het ontwerp is 370 x 236 en wordt als geheel geschaald naar de beschikbare ruimte. De rekenregels staan in
 // TunerMath.kt (hetzelfde als in de webapp). Alles wat beweegt wordt in Canvas getekend en leest zijn waarden pas bij het tekenen, zodat
 // de wijzer, de knop en de naald niets opnieuw laten samenstellen.
 
@@ -119,9 +120,8 @@ internal class TunerState {
 
 /** De tuner met de gegevens van de app: de zenders, de favorieten, wat er speelt en de gekozen band. */
 @Composable
-fun TunerPanelHost(viewModel: RadioViewModel, maxPanelHeight: Dp, modifier: Modifier = Modifier, interactive: Boolean = true) {
+fun TunerPanelHost(viewModel: RadioViewModel, maxPanelHeight: Dp, modifier: Modifier = Modifier) {
     val settings by viewModel.visualizerSettings.collectAsState()
-    if (!settings.showTuner) return
     val stations by viewModel.enabledStations.collectAsState()
     val playback by viewModel.playbackState.collectAsState()
     val tunerStations = remember(stations) { stations.map { TunerStation(it.id, it.name) } }
@@ -141,11 +141,18 @@ fun TunerPanelHost(viewModel: RadioViewModel, maxPanelHeight: Dp, modifier: Modi
         band = settings.tunerBand,
         onBandChange = { band -> viewModel.updateVisualizerSettings { it.copy(tunerBand = band) } },
         onTune = { id -> stations.firstOrNull { it.id == id }?.let { viewModel.playStation(it) } },
+        onTogglePlay = { viewModel.togglePlayPause() },
         maxPanelHeight = maxPanelHeight,
-        interactive = interactive,
         modifier = modifier
     )
 }
+
+/** De schaal van de tuner in deze ruimte (1 = het ontwerp van 370 x 236 dp). */
+private fun tunerScale(maxWidth: Dp, maxPanelHeight: Dp): Float =
+    min(MAX_SCALE, min(maxWidth.value / DESIGN_W, maxPanelHeight.value / DESIGN_H))
+
+/** Past de tuner in deze ruimte? Zo niet, dan laat de speler de gewone knoppen zien, zodat er altijd een bediening is. */
+fun tunerFits(maxWidth: Dp, maxPanelHeight: Dp): Boolean = tunerScale(maxWidth, maxPanelHeight) >= MIN_SCALE
 
 @Composable
 fun TunerPanel(
@@ -156,16 +163,16 @@ fun TunerPanel(
     band: TunerBand,
     onBandChange: (TunerBand) -> Unit,
     onTune: (Long) -> Unit,
+    onTogglePlay: () -> Unit,
     maxPanelHeight: Dp,
-    modifier: Modifier = Modifier,
-    interactive: Boolean = true
+    modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val scale = min(MAX_SCALE, min(maxWidth.value / DESIGN_W, maxPanelHeight.value / DESIGN_H))
-        if (scale < MIN_SCALE) return@BoxWithConstraints   // te weinig ruimte: dan liever geen tuner dan een die over de knoppen valt
+        val scale = tunerScale(maxWidth, maxPanelHeight)
+        if (scale < MIN_SCALE) return@BoxWithConstraints   // te weinig ruimte: de speler laat dan de gewone knoppen zien (zie tunerFits)
         // De [modifier] (bijvoorbeeld wat ruimte erboven) geldt alleen als de tuner er ook echt staat.
         Box(modifier = modifier) {
-            TunerDial(scale, interactive, stations, favoriteIds, currentId, streamState, band, onBandChange, onTune)
+            TunerDial(scale, stations, favoriteIds, currentId, streamState, band, onBandChange, onTune, onTogglePlay)
         }
     }
 }
@@ -173,14 +180,14 @@ fun TunerPanel(
 @Composable
 private fun TunerDial(
     u: Float,
-    interactive: Boolean,
     stations: List<TunerStation>,
     favoriteIds: Set<Long>,
     currentId: Long?,
     streamState: TunerMath.StreamState,
     band: TunerBand,
     onBandChange: (TunerBand) -> Unit,
-    onTune: (Long) -> Unit
+    onTune: (Long) -> Unit,
+    onTogglePlay: () -> Unit
 ) {
     val st = remember { TunerState() }
     val scope = rememberCoroutineScope()
@@ -280,7 +287,7 @@ private fun TunerDial(
         Box(
             modifier = Modifier.offset(d(12f), d(38f)).width(d(GLASS_W)).height(d(GLASS_H))
                 .then(
-                    if (!interactive) Modifier else Modifier
+                    Modifier
                         .pointerInput(Unit) {
                             detectTapGestures { offset ->
                                 st.dragging = false
@@ -312,9 +319,9 @@ private fun TunerDial(
 
         // FM en DAB+.
         Row(modifier = Modifier.offset(d(14f), d(8f))) {
-            BandPill("FM", band == TunerBand.FM, u, interactive, tr("FM-band", "FM band")) { onBandChange(TunerBand.FM) }
+            BandPill("FM", band == TunerBand.FM, u, tr("FM-band", "FM band")) { onBandChange(TunerBand.FM) }
             Box(modifier = Modifier.width(d(6f)))
-            BandPill("DAB+", band == TunerBand.DAB, u, interactive, tr("DAB+-band", "DAB+ band")) { onBandChange(TunerBand.DAB) }
+            BandPill("DAB+", band == TunerBand.DAB, u, tr("DAB+-band", "DAB+ band")) { onBandChange(TunerBand.DAB) }
         }
         Row(
             modifier = Modifier.offset(d(DESIGN_W - 14f - 66f), d(11f)).width(d(66f)),
@@ -335,8 +342,8 @@ private fun TunerDial(
         }
 
         // De pijltjes: de vorige en de volgende zender op de schaal.
-        ArrowButton(left = true, u = u, enabled = interactive, description = tr("Vorige zender op de schaal", "Previous station on the dial"), modifier = Modifier.offset(d(108f), d(162f))) { seek(-1) }
-        ArrowButton(left = false, u = u, enabled = interactive, description = tr("Volgende zender op de schaal", "Next station on the dial"), modifier = Modifier.offset(d(DESIGN_W - 108f - 26f), d(162f))) { seek(1) }
+        ArrowButton(left = true, u = u, description = tr("Vorige zender op de schaal", "Previous station on the dial"), modifier = Modifier.offset(d(108f), d(162f))) { seek(-1) }
+        ArrowButton(left = false, u = u, description = tr("Volgende zender op de schaal", "Next station on the dial"), modifier = Modifier.offset(d(DESIGN_W - 108f - 26f), d(162f))) { seek(1) }
 
         // De metalen knop: het licht staat stil, alleen de ribbels en het streepje draaien mee.
         val knobText = shown?.let { "${it.name}, ${it.display}" } ?: ""
@@ -344,7 +351,7 @@ private fun TunerDial(
             modifier = Modifier.offset(d(140f), d(130f)).size(d(90f))
                 .semantics { contentDescription = tr("Afstemknop", "Tuning knob") + (if (knobText.isNotEmpty()) ": $knobText" else "") }
                 .then(
-                    if (!interactive) Modifier else Modifier.pointerInput(Unit) {
+                    Modifier.pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { offset ->
                                 st.dragging = true
@@ -377,6 +384,15 @@ private fun TunerDial(
             Canvas(modifier = Modifier.fillMaxSize()) { drawKnobFace(size.width / 90f) }
         }
 
+        // De drukknop in het midden van de knop: pauzeren en hervatten (een amber ring terwijl er verbonden wordt).
+        PlayCap(
+            playing = streamState == TunerMath.StreamState.PLAYING || streamState == TunerMath.StreamState.LOADING,
+            busy = streamState == TunerMath.StreamState.LOADING,
+            u = u,
+            modifier = Modifier.offset(d(162f), d(152f)),
+            onClick = onTogglePlay
+        )
+
         // De zender bij de wijzer: naam en frequentie.
         Column(
             modifier = Modifier.offset(d(DESIGN_W - 12f - 92f), d(138f)).width(d(92f)),
@@ -407,14 +423,14 @@ private fun angleOf(x: Float, y: Float, width: Float, height: Float): Double =
     atan2((y - height / 2f).toDouble(), (x - width / 2f).toDouble())
 
 @Composable
-private fun BandPill(label: String, selected: Boolean, u: Float, enabled: Boolean, description: String, onClick: () -> Unit) {
+private fun BandPill(label: String, selected: Boolean, u: Float, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
         modifier = Modifier
             .clip(shape)
             .background(if (selected) Amber else Color.Transparent)
             .border((1 * u).dp, if (selected) Amber else Color(0xFF6B4A22), shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description; this.selected = selected }
             .padding(horizontal = (9 * u).dp, vertical = (2 * u).dp),
         contentAlignment = Alignment.Center
@@ -426,15 +442,30 @@ private fun BandPill(label: String, selected: Boolean, u: Float, enabled: Boolea
     }
 }
 
+/** De drukknop in het midden van de draaiknop. Het tikvlak (46) is groter dan de knop zelf (30). */
 @Composable
-private fun ArrowButton(left: Boolean, u: Float, enabled: Boolean, description: String, modifier: Modifier, onClick: () -> Unit) {
+private fun PlayCap(playing: Boolean, busy: Boolean, u: Float, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .size((46 * u).dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = if (playing) tr("Pauze", "Pause") else tr("Afspelen", "Play") },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size((30 * u).dp)) { drawCap(size.width / 30f, playing, busy) }
+    }
+}
+
+@Composable
+private fun ArrowButton(left: Boolean, u: Float, description: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .size((26 * u).dp)
             .clip(CircleShape)
             .background(Color(0xFF150D06))
             .border((1 * u).dp, Color(0xFF6B4A22), CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
@@ -474,6 +505,41 @@ private class TunerPaints {
     val meterNumber = paint(8f, AmberSoft, AndroidPaint.Align.CENTER)
     val meterNumberRed = paint(8f, Color(0xFFFF8A6A), AndroidPaint.Align.CENTER)
     val meterCaption = paint(6.5f, Color(0xFFA77C44), AndroidPaint.Align.LEFT, condensed = false).apply { letterSpacing = 0.12f }
+}
+
+/** De drukknop: gepolijst metaal met een gegraveerd teken (twee streepjes = speelt, driehoek = gepauzeerd); `k` = schaal van 30 naar de tekenmaat. */
+private fun DrawScope.drawCap(k: Float, playing: Boolean, busy: Boolean) {
+    val c = Offset(15f * k, 15f * k)
+    val r = 15f * k
+    if (busy) {
+        drawCircle(Color(0x59FFB04A), radius = r + 3.5f * k, center = c, style = Stroke(width = 5f * k))
+        drawCircle(Amber, radius = r + 1f * k, center = c, style = Stroke(width = 2f * k))
+    }
+    drawCircle(Color(0x66000000), radius = r, center = Offset(c.x, c.y + 1.2f * k))
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to Color(0xFFFDFDFE), 0.52f to Color(0xFFCFD2D8), 1f to Color(0xFF8F929C),
+            center = Offset(c.x - 3.6f * k, c.y - 4.5f * k), radius = r * 1.5f
+        ),
+        radius = r, center = c
+    )
+    drawCircle(Color(0x66000000), radius = r - 0.5f * k, center = c, style = Stroke(width = 1f * k))
+    val ink = Color(0xFF2A2C33)
+    val ox = 8f   // het teken is 14 x 14 en staat in het midden
+    val oy = 8f
+    if (playing) {
+        val bar = Size(3.2f * k, 11f * k)
+        drawRoundRect(ink, Offset((ox + 2.5f) * k, (oy + 1.5f) * k), bar, CornerRadius(0.6f * k))
+        drawRoundRect(ink, Offset((ox + 8.3f) * k, (oy + 1.5f) * k), bar, CornerRadius(0.6f * k))
+    } else {
+        val path = Path().apply {
+            moveTo((ox + 3.4f) * k, (oy + 1.4f) * k)
+            lineTo((ox + 12f) * k, (oy + 7f) * k)
+            lineTo((ox + 3.4f) * k, (oy + 12.6f) * k)
+            close()
+        }
+        drawPath(path, ink)
+    }
 }
 
 private fun DrawScope.text(text: String, x: Float, y: Float, paint: AndroidPaint) {

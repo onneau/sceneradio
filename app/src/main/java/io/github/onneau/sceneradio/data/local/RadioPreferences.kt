@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.onneau.sceneradio.data.model.CopperMode
 import io.github.onneau.sceneradio.data.model.CoverPosition
 import io.github.onneau.sceneradio.data.model.CoverSize
+import io.github.onneau.sceneradio.data.model.PlaybackControls
 import io.github.onneau.sceneradio.data.model.VisualizerSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -77,7 +78,7 @@ class RadioPreferences(private val context: Context) {
         val KEY_VIS_COVER = booleanPreferencesKey("vis_cover")
         val KEY_VIS_COVER_SIZE = stringPreferencesKey("vis_cover_size")      // "small", "medium" of "large"
         val KEY_VIS_COVER_PLAYER = booleanPreferencesKey("vis_cover_player") // hoes groot in de speler
-        val KEY_VIS_TUNER = booleanPreferencesKey("vis_tuner")                // tuner in de speler
+        val KEY_VIS_CONTROLS = stringPreferencesKey("vis_controls")           // "buttons" of "tuner" (de oude schakelaar vis_tuner uit 1.30 telt niet meer mee)
         val KEY_VIS_TUNER_BAND = stringPreferencesKey("vis_tuner_band")       // "fm" of "dab"
         val KEY_VIS_COVER_POSITION = stringPreferencesKey("vis_cover_position") // "default", "left", "center" of "right"
         val KEY_VIS_ARTIST_PHOTO = booleanPreferencesKey("vis_artist_photo")    // foto van de artiest als er geen hoes is
@@ -242,7 +243,7 @@ class RadioPreferences(private val context: Context) {
             coverPosition = CoverPosition.fromKey(p[KEY_VIS_COVER_POSITION]) ?: d.coverPosition,
             artistPhoto = p[KEY_VIS_ARTIST_PHOTO] ?: d.artistPhoto,
             coverInPlayer = p[KEY_VIS_COVER_PLAYER] ?: d.coverInPlayer,
-            showTuner = p[KEY_VIS_TUNER] ?: d.showTuner,
+            controls = PlaybackControls.fromKey(p[KEY_VIS_CONTROLS]) ?: d.controls,
             tunerBand = TunerBand.fromKey(p[KEY_VIS_TUNER_BAND]) ?: d.tunerBand,
             equalizerSensitivity = p[KEY_VIS_EQ_SENSITIVITY] ?: d.equalizerSensitivity,
             dimEnabled = p[KEY_VIS_DIM_ENABLED] ?: d.dimEnabled,
@@ -278,7 +279,7 @@ class RadioPreferences(private val context: Context) {
             p[KEY_VIS_COVER] = settings.showCover
             p[KEY_VIS_COVER_SIZE] = settings.coverSize.key
             p[KEY_VIS_COVER_PLAYER] = settings.coverInPlayer
-            p[KEY_VIS_TUNER] = settings.showTuner
+            p[KEY_VIS_CONTROLS] = settings.controls.key
             p[KEY_VIS_TUNER_BAND] = settings.tunerBand.key
             p[KEY_VIS_COVER_POSITION] = settings.coverPosition.key
             p[KEY_VIS_ARTIST_PHOTO] = settings.artistPhoto

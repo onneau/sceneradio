@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
 import io.github.onneau.sceneradio.AppVersion
 import io.github.onneau.sceneradio.data.DefaultPlaylistSource
 import io.github.onneau.sceneradio.data.backup.BackupInfo
+import io.github.onneau.sceneradio.data.model.PlaybackControls
 import io.github.onneau.sceneradio.data.model.Playlist
 import io.github.onneau.sceneradio.ui.components.lastCheckedText
 import io.github.onneau.sceneradio.ui.components.updateSettingsItems
@@ -522,28 +523,36 @@ private fun DisplaySettings(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = tr("Tuner in de speler", "Tuner in the player"),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = tr("Toont een afstemschaal (FM of DAB+) met een metalen knop en een signaalmeter. Elke zender krijgt een vaste frequentie: draai aan de knop of tik op de schaal om af te stemmen, de pijltjes springen naar de vorige en de volgende zender.", "Shows a tuning dial (FM or DAB+) with a metal knob and a signal meter. Every station gets a fixed frequency: turn the knob or tap the dial to tune, the arrows jump to the previous and the next station."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        text = tr("Afspeelbediening", "Playback controls"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = tr("Kies de standaard knoppen (vorig station, afspelen/pauze, volgend station) of de tuner: een afstemschaal (FM of DAB+) met een metalen knop en een signaalmeter, die dan in de plaats van de knoppen komt.", "Choose the standard buttons (previous station, play/pause, next station) or the tuner: a tuning dial (FM or DAB+) with a metal knob and a signal meter, which then takes the place of the buttons."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf(
+                            PlaybackControls.BUTTONS to tr("Standaard knoppen", "Standard buttons"),
+                            PlaybackControls.TUNER to tr("Tuner", "Tuner")
+                        ).forEach { (mode, label) ->
+                            FilterChip(
+                                selected = visualizerSettings.controls == mode,
+                                onClick = { viewModel.updateVisualizerSettings { it.copy(controls = mode) } },
+                                label = { Text(label) },
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Switch(
-                            checked = visualizerSettings.showTuner,
-                            onCheckedChange = { on -> viewModel.updateVisualizerSettings { it.copy(showTuner = on) } }
-                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = tr("De frequenties zijn alleen voor de sier: de zenders spelen gewoon via internet. Op een telefoon staat de tuner in de speler; liggend in het volledige scherm alleen als het scherm hoog genoeg is.", "The frequencies are for show only: the stations still play over the internet. On a phone the tuner is in the player; in landscape full screen only if the screen is tall enough."),
+                        text = tr("Bij de tuner krijgt elke zender een vaste frequentie: draai aan de knop of tik op de schaal om af te stemmen, de pijltjes springen naar de vorige en de volgende zender op de schaal en de drukknop in het midden van de knop pauzeert en hervat. De frequenties zijn alleen voor de sier: de zenders spelen gewoon via internet. In de visualizer (volledig scherm) staat geen tuner.", "With the tuner every station gets a fixed frequency: turn the knob or tap the dial to tune, the arrows jump to the previous and the next station on the dial and the push button in the middle of the knob pauses and resumes. The frequencies are for show only: the stations still play over the internet. There is no tuner in the visualizer (full screen)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

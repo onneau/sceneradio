@@ -48,6 +48,16 @@ enum class CoverPosition(val key: String) {
     }
 }
 
+/** De afspeelbediening in de speler: de gewone knoppen (vorig station, afspelen/pauze, volgend station) of de tuner (Idee 47). */
+enum class PlaybackControls(val key: String) {
+    BUTTONS("buttons"),
+    TUNER("tuner");
+
+    companion object {
+        fun fromKey(key: String?): PlaybackControls? = values().firstOrNull { it.key == key }
+    }
+}
+
 data class VisualizerSettings(
     // Snelheid (radialen per seconde; sterren: factor op de eigen snelheid)
     val waveSpeed: Float = 2.2f,        // golf van de scroller
@@ -80,8 +90,8 @@ data class VisualizerSettings(
     val artistPhoto: Boolean = false,
     // Hoes van het nummer groot in de speler (met het zenderlogo als badge; tik voor volledig scherm); standaard uit
     val coverInPlayer: Boolean = false,
-    // Tuner in de speler (Idee 46): een afstemschaal met FM en DAB+; de gekozen band wordt onthouden
-    val showTuner: Boolean = true,
+    // Afspeelbediening in de speler (Idee 47): de gewone knoppen (standaard) of de tuner (Idee 46); de gekozen band van de tuner (FM of DAB+) wordt onthouden
+    val controls: PlaybackControls = PlaybackControls.BUTTONS,
     val tunerBand: TunerBand = TunerBand.FM,
     // Equalizer: lager = rustiger, alleen de pieken komen hoog (1.0 = standaard)
     val equalizerSensitivity: Float = 1.0f,
@@ -181,7 +191,7 @@ data class VisualizerSettings(
         coverPosition = coverPosition,
         artistPhoto = artistPhoto,
         coverInPlayer = coverInPlayer,
-        showTuner = showTuner,
+        controls = controls,
         tunerBand = tunerBand,
         equalizerSensitivity = equalizerSensitivity.coerceIn(EQ_SENSITIVITY_RANGE),
         sloganColorFixed = sloganColorFixed,
