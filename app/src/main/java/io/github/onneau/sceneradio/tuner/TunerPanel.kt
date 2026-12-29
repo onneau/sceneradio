@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,12 +80,17 @@ import io.github.onneau.sceneradio.ui.RadioViewModel
 
 // De tuner (Idee 46 en 47): een glazen schaal met wijzer, een metalen draaiknop met een drukknop in het midden (pauzeren en hervatten),
 // een naaldmeter voor de "signaalsterkte" en een FM/DAB+-keuze, in een jaren-70 hifi-stijl. Hij komt in de speler in de plaats van de
-// knoppen vorig station, afspelen/pauze en volgend station (Instellingen > Weergave > Speler > Afspeelbediening). Het ontwerp is 370 x 236 en wordt als geheel geschaald naar de beschikbare ruimte. De rekenregels staan in
+// knoppen vorig station, afspelen/pauze en volgend station (Instellingen > Weergave > Speler > Afspeelbediening). Het uiterlijk (Idee 48): een graphiet frontje in een houten rand, donker glas met groene verlichting, koperen knoprandjes en een cyaan wijzer. Het ontwerp is 382 x 248 (met de houten rand) en wordt als geheel geschaald naar de beschikbare ruimte. De rekenregels staan in
 // TunerMath.kt (hetzelfde als in de webapp). Alles wat beweegt wordt in Canvas getekend en leest zijn waarden pas bij het tekenen, zodat
 // de wijzer, de knop en de naald niets opnieuw laten samenstellen.
 
-private const val DESIGN_W = 370f
-private const val DESIGN_H = 236f
+private const val DESIGN_W = 382f
+private const val DESIGN_H = 248f
+private const val WOOD = 7f                 // de houten rand
+private const val INNER_W = DESIGN_W - 2 * WOOD
+private const val INNER_H = DESIGN_H - 2 * WOOD
+private const val GLASS_X = WOOD + 12f      // het glas met de schaal
+private const val GLASS_Y = WOOD + 38f
 private const val GLASS_W = 346f
 private const val GLASS_H = 78f
 private const val MARGIN = 14f
@@ -91,8 +98,17 @@ private const val SPAN = GLASS_W - 2 * MARGIN
 private const val MIN_SCALE = 0.5f
 private const val MAX_SCALE = 1.15f
 
-private val Amber = Color(0xFFFFB04A)
-private val AmberSoft = Color(0xFFFFC77A)
+private val Glow = Color(0xFF86FFB4)          // groene verlichting van de schaal
+private val GlowDim = Color(0xFF3FB07A)
+private val GlowLed = Color(0xFF69FF9F)
+private val LedOff = Color(0xFF12301F)
+private val GlassLine = Color(0xFF2F6A50)
+private val Chip = Color(0xFF0A2217)
+private val ChipLine = Color(0xFF2F7A57)
+private val Pointer = Color(0xFF58E0F5)       // de wijzer en de naald zijn cyaan
+private val Copper = Color(0xFFB8723F)
+private val ButtonTop = Color(0xFF34312E)
+private val ButtonBottom = Color(0xFF17151A)
 
 /** De toestand van de tuner: de wijzer, de knop, de naald en wat er gebeurt tijdens het afstemmen. */
 @Stable
@@ -147,7 +163,7 @@ fun TunerPanelHost(viewModel: RadioViewModel, maxPanelHeight: Dp, modifier: Modi
     )
 }
 
-/** De schaal van de tuner in deze ruimte (1 = het ontwerp van 370 x 236 dp). */
+/** De schaal van de tuner in deze ruimte (1 = het ontwerp van 382 x 248 dp). */
 private fun tunerScale(maxWidth: Dp, maxPanelHeight: Dp): Float =
     min(MAX_SCALE, min(maxWidth.value / DESIGN_W, maxPanelHeight.value / DESIGN_H))
 
@@ -271,21 +287,21 @@ private fun TunerDial(
             val k = size.width / DESIGN_W
             withTransform({ scale(k, k, Offset.Zero) }) {
                 drawPanel()
-                translate(12f, 38f) { drawScale(band, bandTable.entries, favoriteIds, currentId, paints) }
+                translate(GLASS_X, GLASS_Y) { drawScale(band, bandTable.entries, favoriteIds, currentId, paints) }
             }
         }
 
         // De wijzer.
-        Canvas(modifier = Modifier.offset(d(12f), d(38f)).width(d(GLASS_W)).height(d(GLASS_H))) {
+        Canvas(modifier = Modifier.offset(d(GLASS_X), d(GLASS_Y)).width(d(GLASS_W)).height(d(GLASS_H))) {
             val k = size.width / GLASS_W
             val x = ((MARGIN + st.p * SPAN) * k).toFloat()
-            drawLine(Color(0x59FF3B2F), Offset(x, 0f), Offset(x, size.height), strokeWidth = 7f * k)
-            drawLine(Color(0xFFFF3B2F), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.2f * k)
+            drawLine(Color(0x7358E0F5), Offset(x, 0f), Offset(x, size.height), strokeWidth = 7f * k)
+            drawLine(Pointer, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f * k)
         }
 
         // Tik of sleep over de schaal: de wijzer volgt je vinger.
         Box(
-            modifier = Modifier.offset(d(12f), d(38f)).width(d(GLASS_W)).height(d(GLASS_H))
+            modifier = Modifier.offset(d(GLASS_X), d(GLASS_Y)).width(d(GLASS_W)).height(d(GLASS_H))
                 .then(
                     Modifier
                         .pointerInput(Unit) {
@@ -318,37 +334,40 @@ private fun TunerDial(
         )
 
         // FM en DAB+.
-        Row(modifier = Modifier.offset(d(14f), d(8f))) {
+        Row(modifier = Modifier.offset(d(WOOD + 14f), d(WOOD + 9f))) {
             BandPill("FM", band == TunerBand.FM, u, tr("FM-band", "FM band")) { onBandChange(TunerBand.FM) }
             Box(modifier = Modifier.width(d(6f)))
             BandPill("DAB+", band == TunerBand.DAB, u, tr("DAB+-band", "DAB+ band")) { onBandChange(TunerBand.DAB) }
         }
         Row(
-            modifier = Modifier.offset(d(DESIGN_W - 14f - 66f), d(11f)).width(d(66f)),
+            modifier = Modifier.offset(d(WOOD + INNER_W - 14f - 66f), d(WOOD + 13f)).width(d(66f)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier.size(d(8f)).clip(CircleShape)
-                    .background(if (stereo) Color(0xFFFF7A3A) else Color(0xFF4A2A14))
+                    .background(if (stereo) GlowLed else LedOff)
             )
-            Box(modifier = Modifier.width(d(4f)))
-            Text("STEREO", color = if (stereo) Color(0xFFC79A5C) else Color(0xFF8A6A3C), fontSize = spOf(10f, u), letterSpacing = spOf(1f, u), maxLines = 1)
+            Box(modifier = Modifier.width(d(5f)))
+            Text(
+                "STEREO", color = if (stereo) Color(0xFFD9B8A0) else Color(0xFF7A6354), fontSize = spOf(10f, u), fontWeight = FontWeight.Bold,
+                letterSpacing = spOf(1.2f, u), maxLines = 1
+            )
         }
 
         // De naaldmeter.
-        Canvas(modifier = Modifier.offset(d(8f), d(134f)).width(d(96f)).height(d(68f))) {
+        Canvas(modifier = Modifier.offset(d(WOOD + 8f), d(WOOD + 134f)).width(d(96f)).height(d(68f))) {
             val k = size.width / 96f
             withTransform({ scale(k, k, Offset.Zero) }) { drawMeter(st.needleValue.toFloat(), paints) }
         }
 
         // De pijltjes: de vorige en de volgende zender op de schaal.
-        ArrowButton(left = true, u = u, description = tr("Vorige zender op de schaal", "Previous station on the dial"), modifier = Modifier.offset(d(108f), d(162f))) { seek(-1) }
-        ArrowButton(left = false, u = u, description = tr("Volgende zender op de schaal", "Next station on the dial"), modifier = Modifier.offset(d(DESIGN_W - 108f - 26f), d(162f))) { seek(1) }
+        ArrowButton(left = true, u = u, description = tr("Vorige zender op de schaal", "Previous station on the dial"), modifier = Modifier.offset(d(WOOD + 108f), d(WOOD + 162f))) { seek(-1) }
+        ArrowButton(left = false, u = u, description = tr("Volgende zender op de schaal", "Next station on the dial"), modifier = Modifier.offset(d(WOOD + INNER_W - 108f - 26f), d(WOOD + 162f))) { seek(1) }
 
         // De metalen knop: het licht staat stil, alleen de ribbels en het streepje draaien mee.
         val knobText = shown?.let { "${it.name}, ${it.display}" } ?: ""
         Box(
-            modifier = Modifier.offset(d(140f), d(130f)).size(d(90f))
+            modifier = Modifier.offset(d(WOOD + INNER_W / 2f - 45f), d(WOOD + 130f)).size(d(90f))
                 .semantics { contentDescription = tr("Afstemknop", "Tuning knob") + (if (knobText.isNotEmpty()) ": $knobText" else "") }
                 .then(
                     Modifier.pointerInput(Unit) {
@@ -384,28 +403,32 @@ private fun TunerDial(
             Canvas(modifier = Modifier.fillMaxSize()) { drawKnobFace(size.width / 90f) }
         }
 
-        // De drukknop in het midden van de knop: pauzeren en hervatten (een amber ring terwijl er verbonden wordt).
+        // De drukknop in het midden van de knop: pauzeren en hervatten (een groene ring terwijl er verbonden wordt).
         PlayCap(
             playing = streamState == TunerMath.StreamState.PLAYING || streamState == TunerMath.StreamState.LOADING,
             busy = streamState == TunerMath.StreamState.LOADING,
             u = u,
-            modifier = Modifier.offset(d(162f), d(152f)),
+            modifier = Modifier.offset(d(WOOD + INNER_W / 2f - 23f), d(WOOD + 175f - 23f)),
             onClick = onTogglePlay
         )
 
-        // De zender bij de wijzer: naam en frequentie.
+        // De zender bij de wijzer: naam en frequentie, in een eigen groen display.
+        val displayShape = RoundedCornerShape(d(7f))
         Column(
-            modifier = Modifier.offset(d(DESIGN_W - 12f - 92f), d(138f)).width(d(92f)),
+            modifier = Modifier.offset(d(WOOD + INNER_W - 8f - 96f), d(WOOD + 140f)).width(d(96f))
+                .clip(displayShape).background(Color(0xFF04120B)).border(d(1f), GlassLine, displayShape)
+                .padding(start = d(7f), end = d(7f), top = d(6f), bottom = d(7f)),
             horizontalAlignment = Alignment.End
         ) {
             Text(
                 text = shown?.name ?: tr("Geen zenders", "No stations"),
-                color = Color(0xFFFFE0B0), fontSize = spOf(14f, u), lineHeight = spOf(15.7f, u), fontWeight = FontWeight.Bold,
+                color = Glow, fontSize = spOf(14f, u), lineHeight = spOf(15.7f, u), fontWeight = FontWeight.Bold,
+                style = TextStyle(shadow = Shadow(color = Color(0xCC86FFB4), offset = Offset.Zero, blurRadius = 8f * u)),
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()
             )
             Text(
                 text = shown?.display ?: "",
-                color = Color(0xFFA77C44), fontSize = spOf(11f, u), fontFamily = FontFamily.Monospace,
+                color = GlowDim, fontSize = spOf(10.5f, u), fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.fillMaxWidth().padding(top = d(4f))
             )
         }
@@ -425,19 +448,22 @@ private fun angleOf(x: Float, y: Float, width: Float, height: Float): Double =
 @Composable
 private fun BandPill(label: String, selected: Boolean, u: Float, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    Box(
+    Row(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) Amber else Color.Transparent)
-            .border((1 * u).dp, if (selected) Amber else Color(0xFF6B4A22), shape)
+            .background(Brush.verticalGradient(listOf(ButtonTop, ButtonBottom)))
+            .border((1 * u).dp, Copper, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description; this.selected = selected }
-            .padding(horizontal = (9 * u).dp, vertical = (2 * u).dp),
-        contentAlignment = Alignment.Center
+            .padding(start = (7 * u).dp, end = (10 * u).dp, top = (2.5f * u).dp, bottom = (2.5f * u).dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // het lampje van de gekozen band
+        Box(modifier = Modifier.size((6 * u).dp).clip(CircleShape).background(if (selected) GlowLed else LedOff))
+        Box(modifier = Modifier.width((7 * u).dp))
         Text(
             text = label, fontSize = spOf(11f, u), fontWeight = FontWeight.Bold, letterSpacing = spOf(1.1f, u), maxLines = 1,
-            color = if (selected) Color(0xFF2A1604) else Color(0xFF8A6A3C)
+            color = if (selected) Glow else Color(0xFFB58A6A)
         )
     }
 }
@@ -463,8 +489,8 @@ private fun ArrowButton(left: Boolean, u: Float, description: String, modifier: 
         modifier = modifier
             .size((26 * u).dp)
             .clip(CircleShape)
-            .background(Color(0xFF150D06))
-            .border((1 * u).dp, Color(0xFF6B4A22), CircleShape)
+            .background(Brush.verticalGradient(listOf(ButtonTop, ButtonBottom)))
+            .border((1 * u).dp, Copper, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
@@ -480,7 +506,7 @@ private fun ArrowButton(left: Boolean, u: Float, description: String, modifier: 
                 }
                 close()
             }
-            drawPath(path, Amber)
+            drawPath(path, Glow)
         }
     }
 }
@@ -498,13 +524,13 @@ private class TunerPaints {
             else Typeface.create("sans-serif", Typeface.NORMAL)
         }
 
-    val number = paint(10f, AmberSoft, AndroidPaint.Align.CENTER)
-    val numberEnd = paint(10f, AmberSoft, AndroidPaint.Align.RIGHT)
-    val flag = paint(8f, AmberSoft, AndroidPaint.Align.CENTER, bold = true)
-    val flagOn = paint(8f, Color(0xFF2A1604), AndroidPaint.Align.CENTER, bold = true)
-    val meterNumber = paint(8f, AmberSoft, AndroidPaint.Align.CENTER)
+    val number = paint(10f, Glow, AndroidPaint.Align.CENTER)
+    val numberEnd = paint(10f, Glow, AndroidPaint.Align.RIGHT)
+    val flag = paint(8f, GlowDim, AndroidPaint.Align.CENTER, bold = true)
+    val flagOn = paint(8f, Color(0xFF03160D), AndroidPaint.Align.CENTER, bold = true)
+    val meterNumber = paint(8f, GlowDim, AndroidPaint.Align.CENTER)
     val meterNumberRed = paint(8f, Color(0xFFFF8A6A), AndroidPaint.Align.CENTER)
-    val meterCaption = paint(6.5f, Color(0xFFA77C44), AndroidPaint.Align.LEFT, condensed = false).apply { letterSpacing = 0.12f }
+    val meterCaption = paint(6.5f, GlowDim, AndroidPaint.Align.LEFT, condensed = false).apply { letterSpacing = 0.12f }
 }
 
 /** De drukknop: gepolijst metaal met een gegraveerd teken (twee streepjes = speelt, driehoek = gepauzeerd); `k` = schaal van 30 naar de tekenmaat. */
@@ -512,8 +538,8 @@ private fun DrawScope.drawCap(k: Float, playing: Boolean, busy: Boolean) {
     val c = Offset(15f * k, 15f * k)
     val r = 15f * k
     if (busy) {
-        drawCircle(Color(0x59FFB04A), radius = r + 3.5f * k, center = c, style = Stroke(width = 5f * k))
-        drawCircle(Amber, radius = r + 1f * k, center = c, style = Stroke(width = 2f * k))
+        drawCircle(Color(0x5969FF9F), radius = r + 3.5f * k, center = c, style = Stroke(width = 5f * k))
+        drawCircle(GlowLed, radius = r + 1f * k, center = c, style = Stroke(width = 2f * k))
     }
     drawCircle(Color(0x66000000), radius = r, center = Offset(c.x, c.y + 1.2f * k))
     drawCircle(
@@ -548,19 +574,52 @@ private fun DrawScope.text(text: String, x: Float, y: Float, paint: AndroidPaint
 
 private fun sx(x: Double): Float = (MARGIN + x * SPAN).toFloat()
 
-/** De achtergrond van de tuner: het paneel. */
+/** De achtergrond van de tuner: de houten rand, het graphiet frontje en het donkere glas voor de schaal. */
 private fun DrawScope.drawPanel() {
     val panel = Size(DESIGN_W, DESIGN_H)
-    drawRoundRect(brush = Brush.verticalGradient(listOf(Color(0xFF1B1008), Color(0xFF0D0804))), size = panel, cornerRadius = CornerRadius(16f))
-    drawRoundRect(color = Color(0xFF4A3418), size = panel, cornerRadius = CornerRadius(16f), style = Stroke(width = 1f))
-    // het glas
-    translate(12f, 38f) {
-        val glass = Size(GLASS_W, GLASS_H)
-        drawRoundRect(brush = Brush.verticalGradient(listOf(Color(0xFF3A2410), Color(0xFF241508), Color(0xFF2B1A0B))), size = glass, cornerRadius = CornerRadius(8f))
+    // het hout
+    drawRoundRect(
+        brush = Brush.verticalGradient(0f to Color(0xFFB27441), 0.38f to Color(0xFF8F5529), 0.66f to Color(0xFFA76A39), 1f to Color(0xFF7A4421), startY = 0f, endY = DESIGN_H),
+        size = panel, cornerRadius = CornerRadius(16f)
+    )
+    // de nerf: fijne horizontale lijntjes in de vier stroken van de rand (de bochten blijven vrij)
+    var y = 1f
+    while (y < WOOD) {
+        val line = if (((y / 1.5f).toInt()) % 2 == 0) Color(0x33280F04) else Color(0x12FFCD96)
+        drawLine(line, Offset(16f, y), Offset(DESIGN_W - 16f, y), strokeWidth = 0.8f)
+        drawLine(line, Offset(16f, DESIGN_H - y), Offset(DESIGN_W - 16f, DESIGN_H - y), strokeWidth = 0.8f)
+        y += 1.5f
+    }
+    y = 16f
+    while (y < DESIGN_H - 16f) {
+        val line = if (((y / 3f).toInt()) % 2 == 0) Color(0x33280F04) else Color(0x12FFCD96)
+        drawLine(line, Offset(0f, y), Offset(WOOD, y), strokeWidth = 0.8f)
+        drawLine(line, Offset(DESIGN_W - WOOD, y), Offset(DESIGN_W, y), strokeWidth = 0.8f)
+        y += 3f
+    }
+    drawRoundRect(color = Color(0xFF1A0D05), size = panel, cornerRadius = CornerRadius(16f), style = Stroke(width = 1f))
+    // het graphiet frontje
+    translate(WOOD, WOOD) {
+        val front = Size(INNER_W, INNER_H)
         drawRoundRect(
-            brush = Brush.linearGradient(listOf(Color(0x29FFC878), Color.Transparent), start = Offset.Zero, end = Offset(GLASS_W * 0.45f, GLASS_H)),
+            brush = Brush.verticalGradient(0f to Color(0xFF2A2A30), 0.6f to Color(0xFF17171C), 1f to Color(0xFF111115), startY = 0f, endY = INNER_H),
+            size = front, cornerRadius = CornerRadius(9f)
+        )
+        drawRoundRect(
+            brush = Brush.verticalGradient(0f to Color(0xCC000000), 0.05f to Color.Transparent, startY = 0f, endY = INNER_H),
+            size = front, cornerRadius = CornerRadius(9f)
+        )
+        drawRoundRect(color = Color(0xBF000000), size = front, cornerRadius = CornerRadius(9f), style = Stroke(width = 1f))
+    }
+    // het glas
+    translate(GLASS_X, GLASS_Y) {
+        val glass = Size(GLASS_W, GLASS_H)
+        drawRoundRect(brush = Brush.verticalGradient(0f to Color(0xFF071611), 0.55f to Color(0xFF030A08), 1f to Color(0xFF06110C), startY = 0f, endY = GLASS_H), size = glass, cornerRadius = CornerRadius(8f))
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(0x1AFFFFFF), Color.Transparent), start = Offset.Zero, end = Offset(GLASS_W * 0.45f, GLASS_H)),
             size = glass, cornerRadius = CornerRadius(8f)
         )
+        drawRoundRect(color = GlassLine, topLeft = Offset(0.5f, 0.5f), size = Size(GLASS_W - 1f, GLASS_H - 1f), cornerRadius = CornerRadius(8f), style = Stroke(width = 1f))
     }
 }
 
@@ -575,7 +634,7 @@ private fun DrawScope.drawScale(band: TunerBand, entries: List<TunerEntry>, favo
             val x = sx(TunerMath.fraction(band, slot))
             val alpha = if (whole) 0.95f else if (half) 0.7f else 0.38f
             val length = if (whole) 16f else if (half) 10f else 4f
-            drawLine(Amber.copy(alpha = alpha), Offset(x, base), Offset(x, base - length), strokeWidth = if (whole) 1.4f else 1f)
+            drawLine(Glow.copy(alpha = alpha), Offset(x, base), Offset(x, base - length), strokeWidth = if (whole) 1.4f else 1f)
             slot += 2
         }
         slot = 10
@@ -589,7 +648,7 @@ private fun DrawScope.drawScale(band: TunerBand, entries: List<TunerEntry>, favo
             val last = block == TunerMath.DAB_BLOCKS.size - 1
             val labelled = label.endsWith("A") || last   // 5A, 6A ... 13A en het laatste blok
             drawLine(
-                Amber.copy(alpha = if (labelled) 0.95f else 0.5f), Offset(x, base), Offset(x, base - (if (labelled) 16f else 7f)),
+                Glow.copy(alpha = if (labelled) 0.95f else 0.5f), Offset(x, base), Offset(x, base - (if (labelled) 16f else 7f)),
                 strokeWidth = if (labelled) 1.4f else 1f
             )
             if (labelled) text(label, x, GLASS_H - 24f, if (last) paints.numberEnd else paints.number)
@@ -602,7 +661,7 @@ private fun DrawScope.drawScale(band: TunerBand, entries: List<TunerEntry>, favo
             lines.moveTo(x, 20f)
             lines.lineTo(x, GLASS_H - 28f)
         }
-        drawPath(lines, Amber.copy(alpha = 0.3f), style = Stroke(width = 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 2f))))
+        drawPath(lines, Glow.copy(alpha = 0.3f), style = Stroke(width = 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 2f))))
     }
     // De vlaggetjes: de zender die speelt gaat voor, daarna de favorieten; wat het vorige vlaggetje raakt blijft weg.
     val flagged = entries.filter { it.id == currentId || it.id in favorites }
@@ -613,8 +672,8 @@ private fun DrawScope.drawScale(band: TunerBand, entries: List<TunerEntry>, favo
         if (placed.any { kotlin.math.abs(it - x) < 24f }) continue
         placed.add(x)
         val on = e.id == currentId
-        drawRoundRect(color = if (on) Amber else Color(0xFF3D2A12), topLeft = Offset(x - 11f, 3f), size = Size(22f, 13f), cornerRadius = CornerRadius(3f))
-        drawRoundRect(color = Color(0xFF7A5528), topLeft = Offset(x - 11f, 3f), size = Size(22f, 13f), cornerRadius = CornerRadius(3f), style = Stroke(width = 1f))
+        drawRoundRect(color = if (on) Glow else Chip, topLeft = Offset(x - 11f, 3f), size = Size(22f, 13f), cornerRadius = CornerRadius(3f))
+        drawRoundRect(color = if (on) Glow else ChipLine, topLeft = Offset(x - 11f, 3f), size = Size(22f, 13f), cornerRadius = CornerRadius(3f), style = Stroke(width = 1f))
         text(TunerMath.shortName(e.name), x, 13f, if (on) paints.flagOn else paints.flag)
     }
 }
@@ -634,21 +693,21 @@ private fun meterPoint(v: Float, r: Float): Offset {
 private fun DrawScope.drawMeter(value: Float, paints: TunerPaints) {
     val face = Size(METER_W - 2f, METER_H - 2f)
     drawRoundRect(
-        brush = Brush.linearGradient(listOf(Color(0xFF3A2410), Color(0xFF1D1107)), start = Offset.Zero, end = Offset(METER_W, METER_H)),
+        brush = Brush.linearGradient(listOf(Color(0xFF071611), Color(0xFF030A08)), start = Offset.Zero, end = Offset(METER_W, METER_H)),
         topLeft = Offset(1f, 1f), size = face, cornerRadius = CornerRadius(8f)
     )
-    drawRoundRect(color = Color(0x12FFC878), topLeft = Offset(1f, 1f), size = Size(face.width, face.height / 2f), cornerRadius = CornerRadius(8f))
-    drawRoundRect(color = Color(0xFF6B4A22), topLeft = Offset(1f, 1f), size = face, cornerRadius = CornerRadius(8f), style = Stroke(width = 1f))
+    drawRoundRect(color = Color(0x12FFFFFF), topLeft = Offset(1f, 1f), size = Size(face.width, face.height / 2f), cornerRadius = CornerRadius(8f))
+    drawRoundRect(color = GlassLine, topLeft = Offset(1f, 1f), size = face, cornerRadius = CornerRadius(8f), style = Stroke(width = 1f))
     val arcTopLeft = Offset(METER_CX - METER_R, METER_CY - METER_R)
     val arcSize = Size(2f * METER_R, 2f * METER_R)
-    drawArc(AmberSoft.copy(alpha = 0.7f), startAngle = -140f, sweepAngle = 80f, useCenter = false, topLeft = arcTopLeft, size = arcSize, style = Stroke(width = 1.2f))
+    drawArc(Glow.copy(alpha = 0.7f), startAngle = -140f, sweepAngle = 80f, useCenter = false, topLeft = arcTopLeft, size = arcSize, style = Stroke(width = 1.2f))
     drawArc(Color(0xFFFF5A3A), startAngle = -60f, sweepAngle = 20f, useCenter = false, topLeft = arcTopLeft, size = arcSize, style = Stroke(width = 2.6f))
     for (i in 0..10) {
         val major = i % 2 == 0
         val red = i >= 8
         val v = i / 10f
         drawLine(
-            if (red) Color(0xFFFF5A3A) else AmberSoft, meterPoint(v, METER_R), meterPoint(v, METER_R - (if (major) 9f else 5f)),
+            if (red) Color(0xFFFF5A3A) else Glow, meterPoint(v, METER_R), meterPoint(v, METER_R - (if (major) 9f else 5f)),
             strokeWidth = if (major) 1.3f else 0.9f
         )
         if (major) {
@@ -660,7 +719,7 @@ private fun DrawScope.drawMeter(value: Float, paints: TunerPaints) {
     val tip = Offset(METER_CX, METER_CY - (METER_R + 2f))
     rotate(degrees = -50f + value * 100f, pivot = Offset(METER_CX, METER_CY)) {
         translate(1.5f, 1.5f) { drawLine(Color(0x80000000), Offset(METER_CX, METER_CY), tip, strokeWidth = 3f) }
-        drawLine(Color(0xFFFF4A2A), Offset(METER_CX, METER_CY), tip, strokeWidth = 1.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Pointer, Offset(METER_CX, METER_CY), tip, strokeWidth = 1.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
     drawCircle(Color(0xFF2A2A30), radius = 5f, center = Offset(METER_CX, METER_CY))
     drawCircle(Color(0xFF8D8D96), radius = 5f, center = Offset(METER_CX, METER_CY), style = Stroke(width = 1f))

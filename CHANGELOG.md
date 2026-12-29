@@ -4,6 +4,14 @@ Per versie een kopje `## <versie>` met een blok `### Nederlands` en een blok `##
 
 For each version a heading `## <version>` with a `### Nederlands` block and a `### English` block. The workflow puts those lines in the GitHub Release and the app shows the block of the chosen language in the update message.
 
+## 1.7
+
+### Nederlands
+- Nieuw: nieuw uiterlijk voor de tuner: een graphiet frontje in een houten rand, donker glas met groene verlichting, koperen knoprandjes en een cyaan wijzer en naald. De ring om de drukknop tijdens het verbinden is nu groen. De werking is hetzelfde; het uiterlijk is vast en heeft geen instelling.
+
+### English
+- New: new look for the tuner: a graphite front in a wooden frame, dark glass with green illumination, copper button rims and a cyan pointer and needle. The ring around the push button while connecting is now green. It works the same; the look is fixed and has no setting.
+
 ## 1.6
 
 ### Nederlands
